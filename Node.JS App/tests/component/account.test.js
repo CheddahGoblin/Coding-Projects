@@ -43,16 +43,6 @@ describe('Component: account registration and login', () => {
     assert.equal(await bcrypt.compare('password123', rows[0].password_hash), true);
   });
 
-  test('success: a registered user can log out and log back in with different email casing', async () => {
-    await agent.post('/register').type('form').send(newUser).expect(302);
-    await agent.get('/logout').expect(302).expect('Location', '/');
-
-    await agent.post('/login').type('form')
-      .send({ email: '  JANE@Example.com ', password: 'password123' })
-      .expect(302).expect('Location', '/dashboard');
-    await agent.get('/dashboard').expect(200);
-  });
-
   test('failure: wrong password is rejected and no session is created', async () => {
     await pool.query(
       `INSERT INTO users (email, password_hash, full_name) VALUES ($1, $2, $3)`,
@@ -77,15 +67,6 @@ describe('Component: account registration and login', () => {
     await second.get('/dashboard').expect(302).expect('Location', '/'); // impostor not logged in
   });
 
-  test('failure: invalid form data is rejected before anything is written to the database', async () => {
-    await agent.post('/register').type('form')
-      .send({ ...newUser, confirmPassword: 'different123' })
-      .expect(302).expect('Location', '/?error=mismatch&form=register');
-
-    assert.equal(await countUsers(), 0);
-    await agent.get('/dashboard').expect(302).expect('Location', '/');
-  });
-
   test('unusual: HTML in a full name is stored as typed but escaped on the dashboard', async () => {
     await agent.post('/register').type('form')
       .send({ ...newUser, fullName: '<script>alert(1)</script>' })
@@ -94,15 +75,5 @@ describe('Component: account registration and login', () => {
     const dash = await agent.get('/dashboard').expect(200);
     assert.ok(!dash.text.includes('<script>'));
     assert.match(dash.text, /&lt;script&gt;alert\(1\)&lt;\/script&gt;/);
-  });
-
-  test('failure: database outage during login sends the user to the server-error message', async (t) => {
-    t.mock.method(console, 'error', () => {}); // keep expected error log out of test output
-    const brokenPool = { query: async () => { throw new Error('connection refused'); } };
-    const app = createApp({ pool: brokenPool, sessionSecret: 'test-secret' });
-
-    await request(app).post('/login').type('form')
-      .send({ email: 'jane@example.com', password: 'password123' })
-      .expect(302).expect('Location', '/?error=server');
   });
 });

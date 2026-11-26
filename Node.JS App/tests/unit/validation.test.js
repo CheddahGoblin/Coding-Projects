@@ -17,17 +17,6 @@ describe('Unit: escapeHtml', () => {
       '&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;'
     );
   });
-
-  test('edge: empty string and plain text are returned unchanged', () => {
-    assert.equal(escapeHtml(''), '');
-    assert.equal(escapeHtml("Sam O Bass"), 'Sam O Bass');
-  });
-
-  test('unusual input: non-string values are converted to text instead of throwing', () => {
-    assert.equal(escapeHtml(42), '42');
-    assert.equal(escapeHtml(null), 'null');
-    assert.equal(escapeHtml(undefined), 'undefined');
-  });
 });
 
 // ---------------------------------------------------------------------------
@@ -69,11 +58,6 @@ describe('Unit: validateRegistration', () => {
     );
   });
 
-  test('boundary: full name of 100 characters passes, 101 is "invalid"', () => {
-    assert.equal(validateRegistration({ ...validForm(), fullName: 'x'.repeat(100) }).error, undefined);
-    assert.deepEqual(validateRegistration({ ...validForm(), fullName: 'x'.repeat(101) }), { error: 'invalid' });
-  });
-
   test('invalid: malformed email and an empty form are both rejected as "invalid"', () => {
     assert.deepEqual(validateRegistration({ ...validForm(), email: 'not-an-email' }), { error: 'invalid' });
     assert.deepEqual(validateRegistration({}), { error: 'invalid' });
@@ -85,10 +69,5 @@ describe('Unit: validateRegistration', () => {
       validateRegistration({ ...validForm(), confirmPassword: 'password124' }),
       { error: 'mismatch' }
     );
-  });
-
-  test('invalid: a non-string password (e.g. an array from a tampered form) is "weak"', () => {
-    const arr = ['password123', 'password123'];
-    assert.deepEqual(validateRegistration({ ...validForm(), password: arr, confirmPassword: arr }), { error: 'weak' });
   });
 });

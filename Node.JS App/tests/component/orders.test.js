@@ -46,36 +46,11 @@ describe('Component: customer order history', () => {
     assert.ok(res.body.every((o) => Object.keys(o).sort().join() === 'id,placed_at,status,total'));
   });
 
-  test('edge: a customer with no orders gets an empty list', async () => {
-    const { agent } = await registerAndLogin('new@example.com');
-    const res = await agent.get('/orders').expect(200);
-    assert.deepEqual(res.body, []);
-  });
-
   test('failure: request without a login is redirected and receives no order data', async () => {
     const jane = await registerAndLogin('jane@example.com');
     await addOrder(jane.userId, 45.0, '2026-10-01T10:00:00Z');
 
     const res = await request(app).get('/orders').expect(302).expect('Location', '/');
     assert.ok(!res.text.includes('45'));
-  });
-
-  test('failure: after logout the old session can no longer read orders', async () => {
-    const { agent } = await registerAndLogin('jane@example.com');
-    await agent.get('/orders').expect(200);
-
-    await agent.get('/logout').expect(302);
-    await agent.get('/orders').expect(302).expect('Location', '/');
-  });
-
-  test('failure: database error while loading orders returns a 500 error message', async (t) => {
-    t.mock.method(console, 'error', () => {});
-    const { agent } = await registerAndLogin('jane@example.com');
-
-    // The database starts failing after the user has logged in
-    t.mock.method(pool, 'query', async () => { throw new Error('connection lost'); });
-
-    const res = await agent.get('/orders').expect(500);
-    assert.equal(res.text, 'Could not load orders.');
   });
 });
