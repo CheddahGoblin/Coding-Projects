@@ -20,7 +20,7 @@ const registerAndLogin = async (email, fullName = 'Test Customer') => {
   const agent = request.agent(app);
   await agent.post('/register').type('form')
     .send({ fullName, email, password: 'password123', confirmPassword: 'password123' })
-    .expect(302).expect('Location', '/dashboard');
+    .expect(302).expect('Location', '/order');
   const { rows } = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
   return { agent, userId: rows[0].id };
 };

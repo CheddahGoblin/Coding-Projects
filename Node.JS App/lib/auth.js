@@ -64,4 +64,16 @@ const requireAuth = (req, res, next) => {
   }
 };
 
-module.exports = { BCRYPT_ROUNDS, DUMMY_HASH, authenticateUser, createCustomer, loginUser, requireAuth };
+// Route guard for JSON endpoints: answers 401 instead of redirecting, so the page's
+// JavaScript can tell the session has expired and send the user back to log in.
+const requireAuthApi = (req, res, next) => {
+  if (req.session && req.session.user) {
+    next();
+  } else {
+    res.status(401).json({ error: 'Please log in again.' });
+  }
+};
+
+module.exports = {
+  BCRYPT_ROUNDS, DUMMY_HASH, authenticateUser, createCustomer, loginUser, requireAuth, requireAuthApi,
+};

@@ -90,6 +90,7 @@ public class DeliveryDialog extends Stage {
     private final ComboBox<LocalTime> timeBox = new ComboBox<>();
     private final RadioButton cashRadio = new RadioButton("Cash");
     private final RadioButton checkRadio = new RadioButton("Check");
+    private final RadioButton cardRadio = new RadioButton("Credit Card");
     private final List<MaterialRow> rows = new ArrayList<>();
     private final Label errorLabel = new Label();
     private final TextArea notesArea = new TextArea();
@@ -113,6 +114,7 @@ public class DeliveryDialog extends Stage {
         ToggleGroup payGroup = new ToggleGroup();
         cashRadio.setToggleGroup(payGroup);
         checkRadio.setToggleGroup(payGroup);
+        cardRadio.setToggleGroup(payGroup);
 
         for (LocalTime t = LocalTime.of(6, 0); !t.isAfter(LocalTime.of(18, 0)); t = t.plusMinutes(15)) {
             timeBox.getItems().add(t);
@@ -140,7 +142,7 @@ public class DeliveryDialog extends Stage {
         form.addRow(2, new Label("Phone number"), phoneField);
         form.addRow(3, new Label("Date of delivery"), datePicker);
         form.addRow(4, new Label("Time"), timeBox);
-        form.addRow(5, new Label("Payment type"), new HBox(16, cashRadio, checkRadio));
+        form.addRow(5, new Label("Payment type"), new HBox(16, cashRadio, checkRadio, cardRadio));
 
         // ----- Materials, grouped by type -----
         VBox materialsBox = new VBox(6);
@@ -212,6 +214,7 @@ public class DeliveryDialog extends Stage {
 
         if ("Check".equals(d.paymentType())) checkRadio.setSelected(true);
         else if ("Cash".equals(d.paymentType())) cashRadio.setSelected(true);
+        else if ("Credit Card".equals(d.paymentType())) cardRadio.setSelected(true);
 
         MaterialRow other = rows.stream().filter(r -> r.name.equals("Other")).findFirst().orElseThrow();
         for (MaterialLine m : d.items()) {
@@ -244,7 +247,10 @@ public class DeliveryDialog extends Stage {
             String label = r.name.equals("Other") ? r.description.getText() : r.name;
             lines.add(new MaterialLine(label, r.amount.getText(), r.price.getText()));
         }
-        String payment = cashRadio.isSelected() ? "Cash" : checkRadio.isSelected() ? "Check" : "";
+        String payment = cashRadio.isSelected() ? "Cash"
+                : checkRadio.isSelected() ? "Check"
+                : cardRadio.isSelected() ? "Credit Card"
+                : "";
 
         DeliveryForm form = new DeliveryForm(nameField.getText(), addressField.getText(),
                 phoneField.getText(), datePicker.getValue(), timeBox.getValue(), payment,

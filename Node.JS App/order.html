@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Materials - Franklin Landscaping</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background-color: #f4f7f2;
+            color: #222;
+        }
+
+        header {
+            background-color: #2e6b3f;
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h1 { margin: 0; font-size: 26px; }
+        header a { color: white; font-weight: bold; }
+
+        main {
+            max-width: 760px;
+            margin: 30px auto;
+            padding: 0 16px;
+        }
+
+        .card {
+            background: white;
+            padding: 24px 28px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin-bottom: 24px;
+        }
+
+        h2 { margin-top: 0; color: #2e6b3f; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 10px 8px; text-align: left; border-bottom: 1px solid #e3e8e0; }
+        th { font-size: 13px; color: #555; text-transform: uppercase; }
+        td.num, th.num { text-align: right; }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px;
+            margin: 4px 0 12px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font: inherit;
+        }
+
+        input.qty { width: 80px; margin: 0; text-align: right; }
+
+        label { font-size: 14px; font-weight: bold; color: #444; }
+
+        .row { display: flex; gap: 14px; }
+        .row > div { flex: 1; }
+
+        .total {
+            text-align: right;
+            font-size: 20px;
+            margin-top: 16px;
+        }
+
+        button {
+            padding: 12px 22px;
+            background-color: #2e6b3f;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover { background-color: #245532; }
+        button:disabled { background-color: #9bb5a3; cursor: not-allowed; }
+
+        button.secondary { background-color: white; color: #2e6b3f; border: 1px solid #2e6b3f; }
+
+        .actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 16px; }
+
+        .demo-note {
+            background: #fff8e1;
+            border: 1px solid #f0d58a;
+            padding: 10px 12px;
+            border-radius: 5px;
+            font-size: 14px;
+            margin-bottom: 14px;
+        }
+
+        .error { color: #b00020; font-size: 14px; min-height: 18px; }
+        .muted { color: #666; font-size: 14px; }
+        .hidden { display: none; }
+
+        @media (max-width: 560px) {
+            .row { flex-direction: column; gap: 0; }
+            header { padding: 16px; }
+            header h1 { font-size: 20px; }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <h1>Franklin Landscaping</h1>
+    <a href="/logout">Logout</a>
+</header>
+
+<main>
+
+    <!-- Step 1: choose materials -->
+    <section id="materials-step" class="card">
+        <h2>Order Materials</h2>
+        <p id="loading" class="muted">Loading materials...</p>
+
+        <table id="product-table" class="hidden">
+            <thead>
+                <tr>
+                    <th>Material</th>
+                    <th class="num">Price</th>
+                    <th class="num">Quantity</th>
+                    <th class="num">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody id="product-rows"></tbody>
+        </table>
+
+        <p class="total">Total: <strong id="total">$0.00</strong></p>
+        <p id="materials-error" class="error"></p>
+
+        <div class="actions">
+            <button id="checkout-btn" type="button" disabled>Checkout</button>
+        </div>
+    </section>
+
+    <!-- Step 2: delivery address and payment -->
+    <section id="checkout-step" class="card hidden">
+        <h2>Checkout</h2>
+
+        <form id="checkout-form" novalidate>
+            <h3>Delivery</h3>
+
+            <label for="address">Delivery address</label>
+            <input id="address" name="address" maxlength="200" autocomplete="street-address"
+                   placeholder="123 Main St, Franklin, TN 37064" required>
+
+            <label for="phone">Phone number (optional)</label>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="25"
+                   placeholder="(615) 555-0123">
+
+            <div class="row">
+                <div>
+                    <label for="deliveryDate">Delivery date</label>
+                    <input id="deliveryDate" name="deliveryDate" type="date" required>
+                </div>
+                <div>
+                    <label for="deliveryTime">Delivery time</label>
+                    <select id="deliveryTime" name="deliveryTime" required></select>
+                </div>
+            </div>
+
+            <label for="notes">Notes for the driver (optional)</label>
+            <textarea id="notes" name="notes" rows="3" maxlength="1000"
+                      placeholder="Gate code, where to dump the load, etc."></textarea>
+
+            <h3>Payment</h3>
+            <div class="demo-note">
+                <strong>Demo only:</strong> no card is charged. The sample card below is filled in
+                for you. Please don't enter real card details. They are never sent or saved.
+            </div>
+
+            <label for="cardName">Name on card</label>
+            <input id="cardName" autocomplete="off" value="Demo Customer" required>
+
+            <label for="cardNumber">Card number</label>
+            <input id="cardNumber" inputmode="numeric" autocomplete="off" value="4242 4242 4242 4242" required>
+
+            <div class="row">
+                <div>
+                    <label for="cardExpiry">Expiration (MM/YY)</label>
+                    <input id="cardExpiry" autocomplete="off" value="12/30" required>
+                </div>
+                <div>
+                    <label for="cardCvc">CVC</label>
+                    <input id="cardCvc" inputmode="numeric" autocomplete="off" value="123" required>
+                </div>
+            </div>
+
+            <p class="total">Amount to pay: <strong id="checkout-total">$0.00</strong></p>
+            <p id="checkout-error" class="error"></p>
+
+            <div class="actions">
+                <button id="back-btn" type="button" class="secondary">Back to materials</button>
+                <button id="pay-btn" type="submit">Pay and place order</button>
+            </div>
+        </form>
+    </section>
+
+    <!-- Step 3: confirmation -->
+    <section id="confirmation-step" class="card hidden">
+        <h2>Order placed. Thank you!</h2>
+        <p id="confirmation-text"></p>
+        <div class="actions">
+            <button id="new-order-btn" type="button">Place another order</button>
+        </div>
+    </section>
+
+</main>
+
+<script>
+    const MAX_QUANTITY = 99;
+    const money = (n) => '$' + n.toFixed(2);
+    const byId = (id) => document.getElementById(id);
+
+    let products = [];
+
+    // Show exactly one step at a time
+    function showStep(name) {
+        for (const step of ['materials', 'checkout', 'confirmation']) {
+            byId(step + '-step').classList.toggle('hidden', step !== name);
+        }
+        window.scrollTo(0, 0);
+    }
+
+    // A logged-out or expired session gets a 401 from the API: send the user back to log in
+    function handleUnauthorized(res) {
+        if (res.status === 401) {
+            window.location.href = '/?error=expired';
+            return true;
+        }
+        return false;
+    }
+
+    function quantities() {
+        return products.map((p) => {
+            const input = byId('qty-' + p.id);
+            const n = Number(input.value);
+            return { product: p, quantity: Number.isInteger(n) && n > 0 ? Math.min(n, MAX_QUANTITY) : 0 };
+        });
+    }
+
+    // Recalculates every subtotal and the order total (in cents, to avoid rounding errors)
+    function updateTotals() {
+        let totalCents = 0;
+        for (const { product, quantity } of quantities()) {
+            const cents = Math.round(Number(product.unit_price) * 100) * quantity;
+            totalCents += cents;
+            byId('sub-' + product.id).textContent = money(cents / 100);
+        }
+        byId('total').textContent = money(totalCents / 100);
+        byId('checkout-total').textContent = money(totalCents / 100);
+        byId('checkout-btn').disabled = totalCents === 0;
+        byId('materials-error').textContent = '';
+    }
+
+    // Builds one table row per product. textContent keeps product names from being read as HTML.
+    function renderProducts() {
+        const tbody = byId('product-rows');
+        tbody.replaceChildren();
+
+        for (const p of products) {
+            const tr = document.createElement('tr');
+
+            const name = document.createElement('td');
+            name.textContent = p.name;
+
+            const price = document.createElement('td');
+            price.className = 'num';
+            price.textContent = money(Number(p.unit_price));
+
+            const qtyCell = document.createElement('td');
+            qtyCell.className = 'num';
+            const qty = document.createElement('input');
+            qty.type = 'number';
+            qty.className = 'qty';
+            qty.id = 'qty-' + p.id;
+            qty.min = '0';
+            qty.max = String(MAX_QUANTITY);
+            qty.step = '1';
+            qty.value = '0';
+            qty.setAttribute('aria-label', 'Quantity of ' + p.name);
+            qty.addEventListener('input', updateTotals);
+            qtyCell.appendChild(qty);
+
+            const sub = document.createElement('td');
+            sub.className = 'num';
+            sub.id = 'sub-' + p.id;
+            sub.textContent = money(0);
+
+            tr.append(name, price, qtyCell, sub);
+            tbody.appendChild(tr);
+        }
+
+        byId('loading').classList.add('hidden');
+        byId('product-table').classList.remove('hidden');
+        updateTotals();
+    }
+
+    async function loadProducts() {
+        try {
+            const res = await fetch('/api/products');
+            if (handleUnauthorized(res)) return;
+            if (!res.ok) throw new Error();
+            products = await res.json();
+            if (products.length === 0) {
+                byId('loading').textContent = 'No materials are available to order right now.';
+                return;
+            }
+            renderProducts();
+        } catch {
+            byId('loading').textContent = 'Could not load materials. Please refresh the page.';
+        }
+    }
+
+    // Delivery time choices: every 30 minutes from 6:00 AM to 6:00 PM
+    function fillTimes() {
+        const select = byId('deliveryTime');
+        for (let minutes = 6 * 60; minutes <= 18 * 60; minutes += 30) {
+            const h = Math.floor(minutes / 60);
+            const m = minutes % 60;
+            const value = String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+            const label = ((h + 11) % 12 + 1) + ':' + String(m).padStart(2, '0') + (h < 12 ? ' AM' : ' PM');
+            const isDefault = value === '08:00';
+            select.add(new Option(label, value, isDefault, isDefault));
+        }
+    }
+
+    // Earliest delivery date is today (local date, not UTC)
+    function setMinDate() {
+        const d = new Date();
+        const today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' +
+            String(d.getDate()).padStart(2, '0');
+        byId('deliveryDate').min = today;
+        if (!byId('deliveryDate').value) byId('deliveryDate').value = today;
+    }
+
+    byId('checkout-btn').addEventListener('click', () => {
+        if (!quantities().some((q) => q.quantity > 0)) {
+            byId('materials-error').textContent = 'Select at least one material.';
+            return;
+        }
+        setMinDate();
+        byId('checkout-error').textContent = '';
+        showStep('checkout');
+    });
+
+    byId('back-btn').addEventListener('click', () => showStep('materials'));
+
+    byId('checkout-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const error = byId('checkout-error');
+        error.textContent = '';
+
+        // Card fields only need to be filled in; this is a demo and they are never sent
+        const form = e.target;
+        const firstMissing = [...form.querySelectorAll('[required]')].find((el) => !el.value.trim());
+        if (firstMissing) {
+            error.textContent = 'Please fill in every required field.';
+            firstMissing.focus();
+            return;
+        }
+
+        const order = {
+            items: quantities()
+                .filter((q) => q.quantity > 0)
+                .map((q) => ({ productId: q.product.id, quantity: q.quantity })),
+            address: byId('address').value,
+            phone: byId('phone').value,
+            deliveryDate: byId('deliveryDate').value,
+            deliveryTime: byId('deliveryTime').value,
+            notes: byId('notes').value,
+        };
+
+        const payBtn = byId('pay-btn');
+        payBtn.disabled = true;
+        payBtn.textContent = 'Placing order...';
+
+        try {
+            const res = await fetch('/api/orders', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(order),
+            });
+            if (handleUnauthorized(res)) return;
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                error.textContent = data.error || 'Something went wrong. Please try again.';
+                return;
+            }
+
+            byId('confirmation-text').textContent =
+                'Order #' + data.orderId + ' for ' + money(Number(data.total)) +
+                ' is scheduled for delivery on ' + order.deliveryDate + '. ' +
+                'We will deliver to: ' + order.address.trim() + '.';
+            showStep('confirmation');
+        } catch {
+            error.textContent = 'Could not reach the server. Please try again.';
+        } finally {
+            payBtn.disabled = false;
+            payBtn.textContent = 'Pay and place order';
+        }
+    });
+
+    byId('new-order-btn').addEventListener('click', () => {
+        for (const p of products) byId('qty-' + p.id).value = '0';
+        byId('checkout-form').reset();
+        updateTotals();
+        showStep('materials');
+    });
+
+    fillTimes();
+    loadProducts();
+</script>
+
+</body>
+</html>

@@ -20,7 +20,7 @@ public class Delivery {
     private String customerName;
     private String address;
     private String phone;
-    private String paymentType; // "Cash" or "Check"
+    private String paymentType; // "Cash", "Check", or "Credit Card" (web orders)
     private List<MaterialLine> items;
     private String notes;
     private final BooleanProperty delivered = new SimpleBooleanProperty();

@@ -11,6 +11,8 @@ public final class DeliveryValidator {
     public static final int MIN_PHONE_DIGITS = 7;
     public static final int MAX_PHONE_DIGITS = 15;
     public static final int MAX_NOTES_LENGTH = 1000;
+    /** "Credit Card" is used by orders placed and paid for on the website. */
+    public static final List<String> PAYMENT_TYPES = List.of("Cash", "Check", "Credit Card");
 
     private DeliveryValidator() {}
 
@@ -49,7 +51,7 @@ public final class DeliveryValidator {
         if (form.time() == null) errors.add("Pick a delivery time.");
 
         String payment = clean(form.paymentType());
-        if (!payment.equals("Cash") && !payment.equals("Check")) errors.add("Choose cash or check.");
+        if (!PAYMENT_TYPES.contains(payment)) errors.add("Choose cash, check, or credit card.");
 
         List<MaterialLine> materials = form.materials();
         if (materials == null || materials.isEmpty()) {

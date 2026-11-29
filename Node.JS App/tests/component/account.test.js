@@ -28,7 +28,7 @@ const countUsers = async () => Number((await pool.query('SELECT count(*) AS n FR
 describe('Component: account registration and login', () => {
   test('success: registering saves a hashed customer and logs them in to the dashboard', async () => {
     await agent.post('/register').type('form').send(newUser)
-      .expect(302).expect('Location', '/dashboard');
+      .expect(302).expect('Location', '/order');
 
     // Session works: dashboard greets the new user by name
     const dash = await agent.get('/dashboard').expect(200);
@@ -70,7 +70,7 @@ describe('Component: account registration and login', () => {
   test('unusual: HTML in a full name is stored as typed but escaped on the dashboard', async () => {
     await agent.post('/register').type('form')
       .send({ ...newUser, fullName: '<script>alert(1)</script>' })
-      .expect(302).expect('Location', '/dashboard');
+      .expect(302).expect('Location', '/order');
 
     const dash = await agent.get('/dashboard').expect(200);
     assert.ok(!dash.text.includes('<script>'));

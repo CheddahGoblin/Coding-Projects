@@ -92,13 +92,15 @@ class DeliveryValidatorTest {
     }
 
     @Test
-    void paymentType_mustBeCashOrCheck() {
-        for (String bad : new String[] { "", "Credit", "cash", null }) {
-            assertEquals(List.of("Choose cash or check."), DeliveryValidator.validate(
+    void paymentType_mustBeCashCheckOrCreditCard() {
+        for (String bad : new String[] { "", "Credit", "credit card", "cash", null }) {
+            assertEquals(List.of("Choose cash, check, or credit card."), DeliveryValidator.validate(
                     form("Maria Alvarez", "88 Lakeview Ct", "", bad, ONE_MATERIAL, "")), "payment=" + bad);
         }
-        assertEquals(List.of(), DeliveryValidator.validate(
-                form("Maria Alvarez", "88 Lakeview Ct", "", "Check", ONE_MATERIAL, "")));
+        for (String good : new String[] { "Cash", "Check", "Credit Card" }) {
+            assertEquals(List.of(), DeliveryValidator.validate(
+                    form("Maria Alvarez", "88 Lakeview Ct", "", good, ONE_MATERIAL, "")), "payment=" + good);
+        }
     }
 
     @Test
@@ -134,7 +136,7 @@ class DeliveryValidatorTest {
     void severalProblems_areAllReportedInFormOrder() {
         List<String> errors = DeliveryValidator.validate(form("", "", "", "", List.of(), ""));
         assertEquals(List.of("Name is required.", "Address is required.",
-                "Choose cash or check.", "Select at least one material."), errors);
+                "Choose cash, check, or credit card.", "Select at least one material."), errors);
     }
 
     @Test

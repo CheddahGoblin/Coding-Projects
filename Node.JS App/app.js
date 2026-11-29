@@ -4,7 +4,8 @@ const http = require('http');
 const path = require('path');
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 const { escapeHtml, validateRegistration } = require('./lib/validation');
-const { authenticateUser, createCustomer, loginUser, requireAuth } = require('./lib/auth');
+const { authenticateUser, createCustomer, loginUser, requireAuth, requireAuthApi } = require('./lib/auth');
+const { listProducts, placeOrder, validateOrder } = require('./lib/orders');
 
 // Builds the Express app. The database pool is passed in so tests can supply
 // an in-memory database instead of the live Supabase one.
@@ -45,7 +46,7 @@ const createApp = ({ pool, sessionSecret = process.env.SESSION_SECRET }) => {
         return res.redirect('/?error=login');
       }
       await loginUser(req, user);
-      res.redirect('/dashboard');
+      res.redirect('/order');
     } catch (error) {
       console.error('Login error:', error.message);
       res.redirect('/?error=server');
@@ -62,7 +63,7 @@ const createApp = ({ pool, sessionSecret = process.env.SESSION_SECRET }) => {
     try {
       const user = await createCustomer(pool, result.value);
       await loginUser(req, user);
-      res.redirect('/dashboard');
+      res.redirect('/order');
     } catch (error) {
       if (error.code === '23505') { // unique violation: email already registered
         return res.redirect('/?error=exists&form=register');
@@ -75,6 +76,37 @@ const createApp = ({ pool, sessionSecret = process.env.SESSION_SECRET }) => {
   // GET Route: Protected Dashboard
   app.get('/dashboard', requireAuth, (req, res) => {
     res.send(`<h1>Welcome, ${escapeHtml(req.session.user.fullName)}!</h1><a href="/logout">Logout</a>`);
+  });
+
+  // GET Route: Order page (materials, checkout, delivery address)
+  app.get('/order', requireAuth, (req, res) => {
+    res.sendFile(path.join(__dirname, 'order.html'));
+  });
+
+  // GET Route: Materials the customer can order, from the products table
+  app.get('/api/products', requireAuthApi, async (req, res) => {
+    try {
+      res.json(await listProducts(pool));
+    } catch (error) {
+      console.error('Products error:', error.message);
+      res.status(500).json({ error: 'Could not load materials.' });
+    }
+  });
+
+  // POST Route: Place an order. Prices and the total are worked out here from the database,
+  // never taken from the browser. Saves the order and its delivery for the JavaFX app.
+  app.post('/api/orders', requireAuthApi, async (req, res) => {
+    try {
+      const result = validateOrder(req.body, await listProducts(pool));
+      if (result.error) {
+        return res.status(400).json({ error: result.error });
+      }
+      const placed = await placeOrder(pool, req.session.user, result.value);
+      res.status(201).json(placed);
+    } catch (error) {
+      console.error('Place order error:', error.message);
+      res.status(500).json({ error: 'Your order could not be placed. Please try again.' });
+    }
   });
 
   // GET Route: The logged-in customer's orders (query tied to the session user)
