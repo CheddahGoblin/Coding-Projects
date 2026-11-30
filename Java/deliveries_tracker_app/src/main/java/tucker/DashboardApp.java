@@ -67,6 +67,8 @@ public class DashboardApp extends Application {
     private final Button addButton = new Button("+ Add Delivery");
     private final ComboBox<SortKey> sortBy = new ComboBox<>();
     private final ToggleButton descendingToggle = new ToggleButton("Descending");
+    private final Button searchButton = new Button("Search");
+    private SearchWindow searchWindow;
 
     @Override
     public void start(Stage stage) {
@@ -144,6 +146,7 @@ public class DashboardApp extends Application {
         archiveButton.setOnAction(e -> setArchiveMode(!archiveMode));
         addButton.setStyle("-fx-background-color: #2e7d32; -fx-text-fill: white; -fx-font-weight: bold;");
         addButton.setOnAction(e -> openAddDialog());
+        searchButton.setOnAction(e -> openSearchWindow());
 
         sortBy.getItems().addAll(SortKey.values());
         sortBy.setConverter(new javafx.util.StringConverter<>() {
@@ -153,7 +156,7 @@ public class DashboardApp extends Application {
         sortBy.setOnAction(e -> applySort());
         descendingToggle.setOnAction(e -> applySort());
 
-        HBox controls = new HBox(8, new Label("Sort by:"), sortBy, descendingToggle, archiveButton, addButton);
+        HBox controls = new HBox(8, new Label("Sort by:"), sortBy, descendingToggle, searchButton, archiveButton, addButton);
         controls.setAlignment(Pos.CENTER_RIGHT);
 
         Region spacer = new Region();
@@ -437,6 +440,16 @@ public class DashboardApp extends Application {
             deliveries.setAll(repository.findArchived());
         } else {
             deliveries.setAll(repository.findActiveThrough(LocalDate.now().plusDays(6)));
+        }
+    }
+
+    private void openSearchWindow(){
+        if(searchWindow == null || !searchWindow.isShowing()){
+            searchWindow = new SearchWindow(stage, repository, service, this::loadDeliveries);
+            searchWindow.show();
+        }
+        else{
+            searchWindow.toFront();
         }
     }
 

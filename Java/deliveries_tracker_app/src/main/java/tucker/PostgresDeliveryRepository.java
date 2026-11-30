@@ -119,6 +119,15 @@ public class PostgresDeliveryRepository implements DeliveryRepository, AutoClose
         return query("WHERE id = ?", id).stream().findFirst();
     }
 
+    /*search by name*/
+    @Override
+    public List<Delivery> searchByCustomerName(String text) {
+        String term = text == null ? "" : text.trim();
+        if (term.isEmpty()) return List.of();
+        String escaped = term.toLowerCase().replace("\\","\\\\").replace("%","\\%").replace("_","\\_");
+        return query("WHERE LOWER(customer_name) LIKE ? ESCAPE '\\'", "%" + escaped + "%");
+    }
+
     private List<Delivery> query(String where, Object... params) {
         String sql = SELECT_DELIVERIES + where + " ORDER BY delivery_date, delivery_time, id";
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
