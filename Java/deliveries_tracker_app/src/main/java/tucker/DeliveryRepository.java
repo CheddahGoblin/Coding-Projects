@@ -19,6 +19,9 @@ public interface DeliveryRepository {
     /** Every archived delivery (delivered AND paid), any date. */
     List<Delivery> findArchived();
 
+    /*Search by name */
+    List<Delivery> searchByCustomerName(String text);
+
     /** Save a brand-new delivery. (A database version would INSERT and generate the id.) */
     void add(Delivery delivery);
 
