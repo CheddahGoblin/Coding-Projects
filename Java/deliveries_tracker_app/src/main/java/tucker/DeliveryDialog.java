@@ -16,7 +16,6 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
@@ -29,18 +28,6 @@ public class DeliveryDialog extends Stage {
 
     private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("h:mm a");
 
-    /** Materials grouped by type, in display order. Edit this list to add/rename materials. */
-    private static final Map<String, List<String>> MATERIAL_GROUPS = new LinkedHashMap<>();
-    static {
-        MATERIAL_GROUPS.put("Mulch", List.of("Brown Mulch", "Black Mulch", "Red Mulch", "Cinnamon Mulch"));
-        MATERIAL_GROUPS.put("Compost & Soil", List.of("Compost", "Garden Soil", "Top Soil", "Unprocessed Soil"));
-        MATERIAL_GROUPS.put("Sand", List.of("Concrete Sand", "Limestone Sand"));
-        MATERIAL_GROUPS.put("Limestone", List.of("#617 Limestone", "#57 Limestone"));
-        MATERIAL_GROUPS.put("River Rock", List.of("#4 River Rock", "#57 River Rock", "#8 River Rock"));
-        MATERIAL_GROUPS.put("Decorative Stone", List.of("Mojave Stone", "Canadian Blue Stone"));
-        MATERIAL_GROUPS.put("Other", List.of("Other"));
-    }
-
     /** A checkbox plus the "amount @ price" fields that appear only when it's checked. */
     private static class MaterialRow {
         final String name;
@@ -50,7 +37,7 @@ public class DeliveryDialog extends Stage {
         final TextField price = new TextField();
         final HBox node;
 
-        MaterialRow(String name) {
+        MaterialRow(String name, String defaultPrice) {
             this.name = name;
             box = new CheckBox(name);
             box.setMinWidth(170);
@@ -58,11 +45,12 @@ public class DeliveryDialog extends Stage {
 
             amount.setPromptText("amount (e.g. 3 yd)");
             amount.setPrefWidth(130);
-            price.setPromptText("price (e.g. $35/yd)");
+            price.setPromptText("price (e.g. $35.00)");
             price.setPrefWidth(130);
+            price.setText(defaultPrice);
 
             List<Node> details = new ArrayList<>();
-            if (name.equals("Other")) {
+            if (name.equals(MaterialCatalog.OTHER)) {
                 description.setPromptText("what material?");
                 description.setPrefWidth(130);
                 details.add(description);
@@ -150,14 +138,19 @@ public class DeliveryDialog extends Stage {
         materialsTitle.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;");
         materialsBox.getChildren().add(materialsTitle);
 
-        for (Map.Entry<String, List<String>> group : MATERIAL_GROUPS.entrySet()) {
+        List<Product> products = service.activeProducts();
+        Label priceNote = new Label(products.isEmpty() ? "Price list not available: type prices by hand." : "Prices come from price list you can still change a price for this delivery.");
+        priceNote.setStyle("-fx-text-fill: #777; -fx-fontsize: 11px;");
+        materialsBox.getChildren().add(priceNote);
+
+        for (Map.Entry<String, List<MaterialCatalog.Choice>> group : MaterialCatalog.build(products).entrySet()){
             Label groupLabel = new Label(group.getKey());
             groupLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #555;");
             VBox.setMargin(groupLabel, new Insets(8, 0, 0, 0));
             materialsBox.getChildren().add(groupLabel);
 
-            for (String material : group.getValue()) {
-                MaterialRow row = new MaterialRow(material);
+            for(MaterialCatalog.Choice choice : group.getValue()) {
+                MaterialRow row = new MaterialRow(choice.name(), choice.price());
                 rows.add(row);
                 materialsBox.getChildren().add(row.node);
             }
@@ -216,10 +209,10 @@ public class DeliveryDialog extends Stage {
         else if ("Cash".equals(d.paymentType())) cashRadio.setSelected(true);
         else if ("Credit Card".equals(d.paymentType())) cardRadio.setSelected(true);
 
-        MaterialRow other = rows.stream().filter(r -> r.name.equals("Other")).findFirst().orElseThrow();
+        MaterialRow other = rows.stream().filter(r -> r.name.equals(MaterialCatalog.OTHER)).findFirst().orElseThrow();
         for (MaterialLine m : d.items()) {
             MaterialRow match = rows.stream()
-                    .filter(r -> !r.name.equals("Other") && r.name.equals(m.name()))
+                    .filter(r -> !r.name.equals(MaterialCatalog.OTHER) && r.name.equalsIgnoreCase(m.name()))
                     .findFirst().orElse(null);
             if (match != null) {
                 match.box.setSelected(true);
@@ -244,7 +237,7 @@ public class DeliveryDialog extends Stage {
         List<MaterialLine> lines = new ArrayList<>();
         for (MaterialRow r : rows) {
             if (!r.box.isSelected()) continue;
-            String label = r.name.equals("Other") ? r.description.getText() : r.name;
+            String label = r.name.equals(MaterialCatalog.OTHER) ? r.description.getText() : r.name;
             lines.add(new MaterialLine(label, r.amount.getText(), r.price.getText()));
         }
         String payment = cashRadio.isSelected() ? "Cash"
