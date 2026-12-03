@@ -96,10 +96,3 @@ INSERT INTO products (name, unit_price)
 SELECT v.name, v.unit_price
 FROM (VALUES ('Mulch (1 cu yd)', 45.00), ('Topsoil (1 cu yd)', 38.50)) AS v(name, unit_price)
 WHERE NOT EXISTS (SELECT 1 FROM products);
-
--- ---------- Optional: limited role for the JavaFX admin app ----------
--- Better than handing every admin machine the main postgres password.
--- Uncomment, set a real password, then connect as  javafx_admin.[PROJECT-REF]
--- CREATE ROLE javafx_admin LOGIN PASSWORD 'change-me';
--- GRANT SELECT ON users, products, orders, order_items TO javafx_admin;
--- GRANT SELECT, INSERT, UPDATE ON deliveries, delivery_items TO javafx_admin;
