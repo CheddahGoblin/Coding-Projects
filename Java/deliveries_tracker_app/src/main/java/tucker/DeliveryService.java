@@ -12,9 +12,22 @@ import java.util.Objects;
 public class DeliveryService {
 
     private final DeliveryRepository repository;
+    private final ProductRepository products;
 
-    public DeliveryService(DeliveryRepository repository) {
+    public DeliveryService(DeliveryRepository repository){
+        this(repository, null);
+    }
+    public DeliveryService(DeliveryRepository repository, ProductRepository products) {
         this.repository = Objects.requireNonNull(repository);
+        this.products = products;
+    }
+    public List<Product> activeProducts(){//
+        if (products == null) return List.of();
+        try {
+            return products.findActiveProducts();
+        }catch (RuntimeException e){
+            return List.of();
+        }
     }
 
     /** Validates the form and, if it's valid, saves a new delivery (not delivered, not paid). */

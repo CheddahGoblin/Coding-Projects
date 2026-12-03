@@ -19,10 +19,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.stage.Stage;
-
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.Map;
@@ -69,6 +67,8 @@ public class DashboardApp extends Application {
     private final ToggleButton descendingToggle = new ToggleButton("Descending");
     private final Button searchButton = new Button("Search");
     private SearchWindow searchWindow;
+    private final Button productsButton = new Button("Products");
+    private ProductsWindow productsWindow;
 
     @Override
     public void start(Stage stage) {
@@ -89,7 +89,7 @@ public class DashboardApp extends Application {
             Platform.exit();
             return;
         }
-        service = new DeliveryService(repository);
+        service = new DeliveryService(repository, repository instanceof ProductRepository p ? p : null);
 
         rowsBox.setStyle("-fx-background-color: white;");
         scroll.setFitToWidth(true);
@@ -147,6 +147,7 @@ public class DashboardApp extends Application {
         addButton.setStyle("-fx-background-color: #2e7d32; -fx-text-fill: white; -fx-font-weight: bold;");
         addButton.setOnAction(e -> openAddDialog());
         searchButton.setOnAction(e -> openSearchWindow());
+        productsButton.setOnAction(e -> openProductsWindow());
 
         sortBy.getItems().addAll(SortKey.values());
         sortBy.setConverter(new javafx.util.StringConverter<>() {
@@ -156,7 +157,7 @@ public class DashboardApp extends Application {
         sortBy.setOnAction(e -> applySort());
         descendingToggle.setOnAction(e -> applySort());
 
-        HBox controls = new HBox(8, new Label("Sort by:"), sortBy, descendingToggle, searchButton, archiveButton, addButton);
+        HBox controls = new HBox(8, new Label("Sort by:"), sortBy, descendingToggle, searchButton,productsButton, archiveButton, addButton);
         controls.setAlignment(Pos.CENTER_RIGHT);
 
         Region spacer = new Region();
@@ -450,6 +451,16 @@ public class DashboardApp extends Application {
         }
         else{
             searchWindow.toFront();
+        }
+    }
+
+    private void openProductsWindow(){
+        if(!(repository instanceof ProductEditor editor)) return;
+        if(productsWindow == null || !productsWindow.isShowing()){
+            productsWindow = new ProductsWindow(stage, editor);
+            productsWindow.show();
+        }else{
+            productsWindow.toFront();
         }
     }
 
